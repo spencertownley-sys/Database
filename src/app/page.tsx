@@ -182,6 +182,10 @@ export default function LandingPage() {
       <footer className="border-t py-10">
         <div className="container flex flex-col items-center justify-between gap-4 text-sm text-muted-foreground sm:flex-row">
           <Logo />
+          <nav aria-label="Legal" className="flex gap-5">
+            <Link href="/privacy" className="hover:text-foreground">Privacy</Link>
+            <Link href="/terms" className="hover:text-foreground">Terms</Link>
+          </nav>
           <p>&copy; {new Date().getFullYear()} Downbeat. Made for bands with busy lives.</p>
         </div>
       </footer>
