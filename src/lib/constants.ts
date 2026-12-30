@@ -53,7 +53,13 @@ export const TIMEZONES = [
 // Sentinel time-slot value meaning "no specific time, just a day."
 export const ALL_DAY_SLOT = "all_day";
 
-/** Generates ["17:00", "18:00", ...] between start and end (exclusive of end), stepMinutes apart. */
+/**
+ * Generates ["17:00", "18:00", ...] stepMinutes apart, keeping only slots that
+ * end by `endHHMM` (45-minute slots from 17:00 to 22:00 stop at 20:45, since a
+ * 21:30 slot would run to 22:15). An end at or before the start means the
+ * window runs past midnight: 20:00–02:00 gives 20:00 … 01:00, and those
+ * after-midnight slots belong to the start date's column.
+ */
 export function generateTimeSlots(
   startHHMM: string,
   endHHMM: string,
@@ -62,16 +68,24 @@ export function generateTimeSlots(
   const [startH, startM] = startHHMM.split(":").map(Number);
   const [endH, endM] = endHHMM.split(":").map(Number);
   const startTotal = startH * 60 + startM;
-  const endTotal = endH * 60 + endM;
+  let endTotal = endH * 60 + endM;
+  if (endTotal === startTotal) return [];
+  if (endTotal < startTotal) endTotal += 24 * 60;
   const step = stepMinutes > 0 ? stepMinutes : 30;
 
   const slots: string[] = [];
-  for (let t = startTotal; t < endTotal; t += step) {
+  for (let t = startTotal; t + step <= endTotal; t += step) {
     const h = Math.floor(t / 60) % 24;
     const m = t % 60;
     slots.push(`${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`);
   }
   return slots;
+}
+
+/** Does this time window run past midnight (e.g. 20:00–02:00)? */
+export function crossesMidnight(startHHMM: string, endHHMM: string): boolean {
+  const hhmm = /^\d{2}:\d{2}$/;
+  return hhmm.test(startHHMM) && hhmm.test(endHHMM) && endHHMM < startHHMM;
 }
 
 /** "17:00" -> "5:00 PM" */
@@ -85,6 +99,7 @@ export function formatTimeSlot(hhmm: string): string {
 
 // ---------------------------------------------------------------------------
 // Availability status — a 4-tier palette the member picks from directly.
+// Text colours keep small labels on each fill at WCAG AA contrast (4.5:1+).
 // ---------------------------------------------------------------------------
 export const AVAILABILITY_STATUSES = ["conflict", "maybe", "available", "preferred"] as const;
 export type AvailabilityStatus = (typeof AVAILABILITY_STATUSES)[number];
@@ -95,23 +110,23 @@ export const STATUS_META: Record<
 > = {
   conflict: {
     label: "Conflict",
-    cellClass: "bg-red-500 hover:bg-red-600 text-white",
-    dotClass: "bg-red-500",
+    cellClass: "bg-red-600 hover:bg-red-700 text-white",
+    dotClass: "bg-red-600",
   },
   maybe: {
     label: "Maybe",
-    cellClass: "bg-amber-400 hover:bg-amber-500 text-white",
+    cellClass: "bg-amber-400 hover:bg-amber-300 text-amber-950",
     dotClass: "bg-amber-400",
   },
   available: {
     label: "Available",
-    cellClass: "bg-emerald-500 hover:bg-emerald-600 text-white",
+    cellClass: "bg-emerald-500 hover:bg-emerald-400 text-emerald-950",
     dotClass: "bg-emerald-500",
   },
   preferred: {
     label: "Preferred",
-    cellClass: "bg-blue-500 hover:bg-blue-600 text-white",
-    dotClass: "bg-blue-500",
+    cellClass: "bg-blue-600 hover:bg-blue-700 text-white",
+    dotClass: "bg-blue-600",
   },
 };
 

@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/brand/Logo";
 import { LandingGridPreview } from "@/components/marketing/LandingGridPreview";
+import { MobileNav } from "@/components/marketing/MobileNav";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE } from "@/lib/site";
 import {
   CalendarCheck,
   Link2,
@@ -31,11 +34,22 @@ const STEPS = [
 ];
 
 const USE_CASES = [
-  { icon: Guitar, label: "Weekly rehearsal" },
-  { icon: Mic2, label: "Booking a gig" },
-  { icon: Plane, label: "Planning a tour" },
-  { icon: Music, label: "Finding a sub" },
+  { icon: Guitar, label: "Weekly rehearsal", body: "Find the night that works for everyone, every week." },
+  { icon: Mic2, label: "Booking a gig", body: "Check who's free before you say yes to a venue." },
+  { icon: Plane, label: "Planning a tour", body: "Collect everyone's dates for a run of shows in one place." },
+  { icon: Music, label: "Finding a sub", body: "Send the link to a few players and see who can cover." },
 ];
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    url: "/",
+  },
+};
 
 export default function LandingPage() {
   return (
@@ -43,23 +57,24 @@ export default function LandingPage() {
       <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur">
         <div className="container flex h-16 items-center justify-between">
           <Logo />
-          <nav className="hidden items-center gap-8 text-sm font-medium text-muted-foreground sm:flex">
+          <nav aria-label="Main" className="hidden items-center gap-8 text-sm font-medium text-muted-foreground sm:flex">
             <a href="#how-it-works" className="hover:text-foreground">How it works</a>
             <a href="#use-cases" className="hover:text-foreground">Use cases</a>
             <a href="#pricing" className="hover:text-foreground">Pricing</a>
           </nav>
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" asChild>
+          <div className="flex items-center gap-1 sm:gap-2">
+            <Button variant="ghost" className="hidden sm:inline-flex" asChild>
               <Link href="/login">Sign in</Link>
             </Button>
-            <Button asChild>
+            <Button className="px-3 sm:px-4" asChild>
               <Link href="/signup">Get started free</Link>
             </Button>
+            <MobileNav />
           </div>
         </div>
       </header>
 
-      <main className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
         {/* Hero */}
         <section className="container py-16 sm:py-24">
           <div className="mx-auto max-w-2xl text-center">
@@ -120,16 +135,25 @@ export default function LandingPage() {
             <h2 className="text-center text-3xl font-bold tracking-tight">
               Made for bands, not corporate calendars
             </h2>
-            <div className="mx-auto mt-10 grid max-w-2xl grid-cols-2 gap-4 sm:grid-cols-4">
+            <div className="mx-auto mt-10 grid max-w-4xl grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
               {USE_CASES.map((uc) => (
                 <div
                   key={uc.label}
-                  className="flex flex-col items-center gap-3 rounded-xl border bg-card p-6 text-center"
+                  className="flex flex-col items-center gap-2 rounded-xl border bg-card p-4 text-center sm:gap-3 sm:p-6"
                 >
                   <uc.icon className="h-6 w-6 text-primary" />
-                  <span className="text-sm font-medium">{uc.label}</span>
+                  <h3 className="text-sm font-semibold">{uc.label}</h3>
+                  <p className="text-sm text-muted-foreground">{uc.body}</p>
                 </div>
               ))}
+            </div>
+            <div className="mt-10 flex flex-col items-center gap-3 text-center">
+              <Button size="lg" asChild>
+                <Link href="/signup">Start your band&apos;s link — it&apos;s free</Link>
+              </Button>
+              <p className="text-xs text-muted-foreground">
+                Takes about a minute. Your band members never need to sign up.
+              </p>
             </div>
           </div>
         </section>

@@ -39,6 +39,10 @@ export type MemberGrid = Record<string, Record<string, AvailabilityStatus | null
 
 export interface MemberWithAvailability extends BandMember {
   grid: MemberGrid;
+  /** When they last changed their availability (latest availability.updated_at), if ever. */
+  lastAnsweredAt?: Date | null;
+  /** How many cells of the event's current grid they've answered. */
+  responseCount?: number;
 }
 
 /** Per-cell counts + who's-in-which-bucket, across all members. */

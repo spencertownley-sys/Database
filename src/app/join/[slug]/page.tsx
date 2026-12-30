@@ -1,11 +1,15 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getBandBySlug } from "@/db/queries/bands";
 import { JoinForm } from "@/components/join/JoinForm";
 import { Logo } from "@/components/brand/Logo";
 import { describeEvent } from "@/lib/band-settings";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const dynamic = "force-dynamic";
+
+// Private app route: keep it out of search results even if a link leaks.
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default async function JoinPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -23,7 +27,6 @@ export default async function JoinPage({ params }: { params: Promise<{ slug: str
           {describeEvent(band) && (
             <p className="text-sm font-medium text-primary">{describeEvent(band)}</p>
           )}
-          <CardDescription>What&apos;s your name? We&apos;ll remember you next time.</CardDescription>
         </CardHeader>
         <CardContent>
           <JoinForm slug={slug} />

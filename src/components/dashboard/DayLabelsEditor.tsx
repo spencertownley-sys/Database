@@ -10,18 +10,23 @@ import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { BandDayLabel } from "@/types";
 import { useToast } from "@/components/ui/use-toast";
+import { MAX_DAY_LABEL_LENGTH } from "@/lib/band-validation";
 
 export function DayLabelsEditor({
   bandId,
   minDate,
   maxDate,
+  activeDays,
   dayLabels,
 }: {
   bandId: string;
   minDate: string;
   maxDate: string;
+  /** Weekdays (0 = Sunday) the event uses; the others can't be labeled. */
+  activeDays: number[];
   dayLabels: BandDayLabel[];
 }) {
+  const skippedDays = [0, 1, 2, 3, 4, 5, 6].filter((d) => !activeDays.includes(d));
   const { toast } = useToast();
   const [labels, setLabels] = useState(dayLabels);
   const [selected, setSelected] = useState<Date[]>([]);
@@ -83,13 +88,14 @@ export function DayLabelsEditor({
             onSelect={(dates) => setSelected(dates ?? [])}
             fromDate={parseISO(minDate)}
             toDate={parseISO(maxDate)}
+            disabled={skippedDays.length > 0 ? { dayOfWeek: skippedDays } : undefined}
             className="rounded-md border"
           />
           <Input
             placeholder="Label — e.g. Load-in, Soundcheck"
             value={label}
             onChange={(e) => setLabel(e.target.value)}
-            maxLength={40}
+            maxLength={MAX_DAY_LABEL_LENGTH}
           />
           <Button
             className="w-full"

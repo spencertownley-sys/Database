@@ -1,7 +1,8 @@
 import { notFound, redirect } from "next/navigation";
-import { getCurrentProfile } from "@/lib/supabase/server";
+import { getCurrentProfile } from "@/lib/auth";
 import { getBandSettingsForLeader } from "@/db/queries/bands";
 import { BandForm } from "@/components/dashboard/BandForm";
+import { DeleteBandButton } from "@/components/dashboard/DeleteBandButton";
 import type { BandSettingsInput } from "@/app/actions/bands";
 import type { ScheduleType, LocationType } from "@/lib/constants";
 
@@ -38,6 +39,16 @@ export default async function EditBandPage({ params }: { params: Promise<{ bandI
       <div className="mt-8">
         <BandForm mode="edit" bandId={band.id} initialValues={initialValues} />
       </div>
+      <section className="mt-12 rounded-lg border border-destructive/40 p-5">
+        <h2 className="font-semibold">Delete this event</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Removes the event, its members, their availability and its day labels. Join and personal
+          links stop working. This can&apos;t be undone.
+        </p>
+        <div className="mt-4">
+          <DeleteBandButton bandId={band.id} bandName={band.name} />
+        </div>
+      </section>
     </div>
   );
 }
