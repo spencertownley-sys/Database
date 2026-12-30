@@ -1,0 +1,11 @@
+# Downbeat
+
+> Downbeat is a free web app that helps a band find time to rehearse, book gigs and plan tours. The band leader shares one link, each member taps their availability on a simple grid, and the leader sees when everyone overlaps. Band members do not need an account.
+
+## Key pages
+
+- [Home](https://trydownbeat.app/): what Downbeat does, how it works and pricing (free)
+
+## Notes
+
+- Member availability pages, join links and the leader dashboard are private and not meant to be crawled.

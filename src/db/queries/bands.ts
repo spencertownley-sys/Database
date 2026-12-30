@@ -3,6 +3,7 @@ import { bands, bandMembers } from "@/db/schema";
 import { and, eq, count } from "drizzle-orm";
 import { getDateColumns, getTimeSlots } from "@/lib/band-settings";
 import type { AvailabilityStatus } from "@/lib/constants";
+import { isUuid } from "@/lib/uuid";
 import type {
   AggregateGrid,
   Band,
@@ -97,11 +98,18 @@ function buildMemberGrid(rows: AvailabilityRow[]): Record<string, Record<string,
   return grid;
 }
 
+function latest(dates: (Date | null)[]): Date | null {
+  let max: Date | null = null;
+  for (const d of dates) if (d && (!max || d > max)) max = d;
+  return max;
+}
+
 /** Full band detail for the leader's dashboard: members, grids, aggregate. */
 export async function getBandForLeader(
   bandId: string,
   leaderId: string
 ): Promise<BandWithAvailability | null> {
+  if (!isUuid(bandId)) return null;
   const band = await db.query.bands.findFirst({
     where: and(eq(bands.id, bandId), eq(bands.leaderId, leaderId)),
     with: {
@@ -114,19 +122,25 @@ export async function getBandForLeader(
   });
   if (!band) return null;
 
+  const dateColumns = getDateColumns(band, band.dayLabels);
+  const timeSlots = getTimeSlots(band);
+  const gridDates = new Set(dateColumns.map((c) => c.date));
+  const gridSlots = new Set(timeSlots);
+
   const members: MemberWithAvailability[] = band.members.map((m) => ({
     ...m,
     grid: buildMemberGrid(m.availability),
+    lastAnsweredAt: latest(m.availability.map((a) => a.updatedAt)),
+    // Only answers on the current grid; ones hidden by a settings change don't count.
+    responseCount: m.availability.filter((a) => gridDates.has(a.date) && gridSlots.has(a.timeSlot)).length,
   }));
-
-  const dateColumns = getDateColumns(band, band.dayLabels);
-  const timeSlots = getTimeSlots(band);
 
   return {
     ...band,
     members,
     dayLabels: band.dayLabels,
-    aggregate: buildAggregate(members, dateColumns, timeSlots),
+    // Nothing to add up without members, and the grid can be large.
+    aggregate: members.length > 0 ? buildAggregate(members, dateColumns, timeSlots) : {},
   };
 }
 
@@ -135,6 +149,7 @@ export async function getBandSettingsForLeader(
   bandId: string,
   leaderId: string
 ): Promise<Band | null> {
+  if (!isUuid(bandId)) return null;
   const band = await db.query.bands.findFirst({
     where: and(eq(bands.id, bandId), eq(bands.leaderId, leaderId)),
   });

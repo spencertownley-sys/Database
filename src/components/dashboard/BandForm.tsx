@@ -3,8 +3,14 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { format, addDays } from "date-fns";
-import { createBand, updateBandSettings } from "@/app/actions/bands";
-import { validateSettings, type BandSettingsInput } from "@/lib/band-validation";
+import { createBand, previewHiddenResponses, updateBandSettings } from "@/app/actions/bands";
+import {
+  MAX_DESCRIPTION_LENGTH,
+  MAX_LOCATION_LENGTH,
+  MAX_NAME_LENGTH,
+  validateSettings,
+  type BandSettingsInput,
+} from "@/lib/band-validation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,14 +24,43 @@ import {
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   DAYS_OF_WEEK,
   LOCATION_TYPES,
   SCHEDULE_TYPES,
   TIMEZONES,
+  crossesMidnight,
+  formatTimeSlot,
   type LocationType,
   type ScheduleType,
 } from "@/lib/constants";
 import { cn } from "@/lib/utils";
+
+/** Settings that decide which boxes are on the grid; changing one can hide saved answers. */
+const GRID_FIELDS = [
+  "scheduleType",
+  "startDate",
+  "endDate",
+  "activeDays",
+  "timeSlotStart",
+  "timeSlotEnd",
+  "timeSlotMinutes",
+] as const satisfies readonly (keyof BandSettingsInput)[];
+
+function gridChanged(a: BandSettingsInput, b: BandSettingsInput): boolean {
+  return GRID_FIELDS.some((key) => JSON.stringify(a[key]) !== JSON.stringify(b[key]));
+}
+
+function plural(n: number, word: string): string {
+  return `${n} ${word}${n === 1 ? "" : "s"}`;
+}
 
 function defaultValues(): BandSettingsInput {
   const today = new Date();
@@ -59,6 +94,7 @@ export function BandForm({
   const [values, setValues] = useState<BandSettingsInput>(initialValues ?? defaultValues());
   const [errors, setErrors] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
+  const [hidden, setHidden] = useState<{ responses: number; members: number } | null>(null);
 
   function update<K extends keyof BandSettingsInput>(key: K, value: BandSettingsInput[K]) {
     setValues((prev) => ({ ...prev, [key]: value }));
@@ -74,6 +110,20 @@ export function BandForm({
     });
   }
 
+  async function save() {
+    setLoading(true);
+    const result =
+      mode === "create" ? await createBand(values) : await updateBandSettings(bandId!, values);
+    setLoading(false);
+    if (!result.ok) {
+      setHidden(null);
+      setErrors([result.error]);
+      return;
+    }
+    router.push(`/dashboard/bands/${result.data!.id}`);
+    router.refresh();
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const clientErrors = validateSettings(values);
@@ -82,16 +132,22 @@ export function BandForm({
       return;
     }
     setErrors([]);
-    setLoading(true);
-    const result =
-      mode === "create" ? await createBand(values) : await updateBandSettings(bandId!, values);
-    setLoading(false);
-    if (!result.ok) {
-      setErrors([result.error]);
-      return;
+
+    // Before changing the grid, check whether members' saved answers would drop off it.
+    if (mode === "edit" && initialValues && gridChanged(initialValues, values)) {
+      setLoading(true);
+      const preview = await previewHiddenResponses(bandId!, values);
+      setLoading(false);
+      if (!preview.ok) {
+        setErrors([preview.error]);
+        return;
+      }
+      if (preview.data && preview.data.responses > 0) {
+        setHidden(preview.data);
+        return;
+      }
     }
-    router.push(`/dashboard/bands/${result.data!.id}`);
-    router.refresh();
+    await save();
   }
 
   return (
@@ -106,6 +162,7 @@ export function BandForm({
             <Input
               id="name"
               required
+              maxLength={MAX_NAME_LENGTH}
               value={values.name}
               onChange={(e) => update("name", e.target.value)}
               placeholder="The Basement Tapes — Fall Tour"
@@ -115,6 +172,7 @@ export function BandForm({
             <Label htmlFor="description">Description (optional)</Label>
             <Textarea
               id="description"
+              maxLength={MAX_DESCRIPTION_LENGTH}
               value={values.description}
               onChange={(e) => update("description", e.target.value)}
               placeholder="A few sentences your members will see"
@@ -224,6 +282,12 @@ export function BandForm({
                   onChange={(e) => update("timeSlotMinutes", Number(e.target.value))}
                 />
               </div>
+              {crossesMidnight(values.timeSlotStart, values.timeSlotEnd) && (
+                <p className="text-xs text-muted-foreground sm:col-span-3">
+                  This window runs past midnight. Times up to {formatTimeSlot(values.timeSlotEnd)} count
+                  toward the date the evening starts on.
+                </p>
+              )}
             </div>
           )}
 
@@ -286,6 +350,7 @@ export function BandForm({
             <Label htmlFor="location">Location details (optional)</Label>
             <Input
               id="location"
+              maxLength={MAX_LOCATION_LENGTH}
               value={values.location}
               onChange={(e) => update("location", e.target.value)}
               placeholder="The Attic, 123 Main St"
@@ -310,6 +375,31 @@ export function BandForm({
           {loading ? "Saving…" : mode === "create" ? "Create event" : "Save changes"}
         </Button>
       </div>
+
+      <Dialog
+        open={hidden !== null}
+        onOpenChange={(next) => {
+          if (!next && !loading) setHidden(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Hide some answers?</DialogTitle>
+            <DialogDescription>
+              {hidden &&
+                `This hides ${plural(hidden.responses, "response")} from ${plural(hidden.members, "member")}, because those dates or times won't be on the grid anymore. They come back if you change it back.`}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setHidden(null)} disabled={loading}>
+              Keep editing
+            </Button>
+            <Button type="button" onClick={save} disabled={loading}>
+              {loading ? "Saving…" : "Save anyway"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </form>
   );
 }

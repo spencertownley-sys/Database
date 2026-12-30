@@ -2,6 +2,7 @@ import { db } from "@/db";
 import { bandMembers, bands } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
 import type { AvailabilityStatus } from "@/lib/constants";
+import { isUuid } from "@/lib/uuid";
 import type { BandDayLabel, MemberWithAvailability } from "@/types";
 
 /**
@@ -17,6 +18,7 @@ export async function getMemberByToken(
   dayLabels: BandDayLabel[];
   member: MemberWithAvailability;
 } | null> {
+  if (!isUuid(token)) return null;
   const band = await getBandForToken(slug);
   if (!band) return null;
 

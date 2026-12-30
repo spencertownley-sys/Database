@@ -47,16 +47,31 @@ export function timezoneLabel(tz: string): string {
   return TIMEZONES.find((t) => t.value === tz)?.label ?? tz;
 }
 
-/** Short human summary of date range + active days of week. */
+/**
+ * Short human summary of date range + active days of week. The year is shown
+ * when the range isn't entirely within the current year.
+ */
 export function describeSchedule(
-  band: Pick<Band, "startDate" | "endDate" | "activeDays">
+  band: Pick<Band, "startDate" | "endDate" | "activeDays">,
+  now: Date = new Date()
 ): string {
   const start = parseISO(band.startDate);
   const end = parseISO(band.endDate);
-  const range =
-    band.startDate === band.endDate
-      ? format(start, "MMM d")
-      : `${format(start, "MMM d")} – ${format(end, "MMM d")}`;
+  const sameYear = start.getFullYear() === end.getFullYear();
+  let range: string;
+  if (sameYear && start.getFullYear() === now.getFullYear()) {
+    range =
+      band.startDate === band.endDate
+        ? format(start, "MMM d")
+        : `${format(start, "MMM d")} – ${format(end, "MMM d")}`;
+  } else if (sameYear) {
+    range =
+      band.startDate === band.endDate
+        ? format(start, "MMM d, yyyy")
+        : `${format(start, "MMM d")} – ${format(end, "MMM d, yyyy")}`;
+  } else {
+    range = `${format(start, "MMM d, yyyy")} – ${format(end, "MMM d, yyyy")}`;
+  }
 
   const activeDays = new Set(band.activeDays ?? [0, 1, 2, 3, 4, 5, 6]);
   const isEveryDay = activeDays.size === 7;

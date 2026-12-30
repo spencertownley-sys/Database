@@ -43,6 +43,27 @@
       "when": 1791660093989,
       "tag": "0005_abandoned_marvel_apes",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1791772511023,
+      "tag": "0006_clerk_users",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1791952481617,
+      "tag": "0007_member_recovery",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798596217206,
+      "tag": "0008_band_member_name_unique",
+      "breakpoints": true
     }
   ]
 }
